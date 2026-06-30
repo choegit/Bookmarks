@@ -1,0 +1,41 @@
+<resources>
+    <string name="app_name">Bookmarks</string>
+
+    <!-- Bottom navigation -->
+    <string name="tab_discover">Discover</string>
+    <string name="tab_bookmarks">Bookmarks</string>
+
+    <!-- Discover screen -->
+    <string name="discover_title">Discover</string>
+    <string name="action_add_bookmark">Add bookmark</string>
+    <string name="action_remove_bookmark">Remove bookmark</string>
+
+    <!-- Bookmarks screen -->
+    <string name="bookmarks_title">Bookmarks</string>
+    <string name="bookmarks_empty">No bookmarks yet</string>
+    <string name="selected_count">%1$d selected</string>
+
+    <!-- Top bar / overflow actions -->
+    <string name="action_show_archived">Show archived</string>
+    <string name="action_hide_archived">Hide archived</string>
+    <string name="action_close_selection">Close selection</string>
+    <string name="action_select_all">Select all</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_archive">Archive</string>
+    <string name="action_unarchive">Unarchive</string>
+    <string name="action_mark_read">Mark read</string>
+    <string name="action_mark_unread">Mark unread</string>
+
+    <!-- Row -->
+    <string name="badge_read">Read</string>
+    <string name="badge_archived">Archived</string>
+    <string name="note_hint">Add a note…</string>
+    <string name="action_edit_note">Edit note</string>
+    <string name="error_open_article">No app found to open this link</string>
+
+    <!-- Note editor dialog -->
+    <string name="note_dialog_title">Your note</string>
+    <string name="note_dialog_field_label">Note</string>
+    <string name="note_dialog_save">Save</string>
+    <string name="note_dialog_cancel">Cancel</string>
+</resources>
