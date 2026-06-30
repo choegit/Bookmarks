@@ -106,6 +106,33 @@ class BookmarksViewModelTest {
         assertTrue(vm.uiState.value.selectedIds.isEmpty())
     }
 
+    @Test
+    fun deselectingLastItem_exitsSelectionMode() {
+        val vm = vm(sample(1), sample(2))
+        vm.enterSelectionMode(1)
+        vm.toggleSelection(2)
+        assertTrue(vm.uiState.value.selectionMode)
+
+        vm.toggleSelection(1)
+        vm.toggleSelection(2) // selection now empty
+
+        assertTrue(vm.uiState.value.selectedIds.isEmpty())
+        assertFalse(vm.uiState.value.selectionMode)
+    }
+
+    @Test
+    fun removingBookmarkWhileEditingNote_closesEditor() {
+        val a = article(1)
+        val vm = BookmarksViewModel(initial = emptyList(), catalog = listOf(a))
+        vm.toggleBookmark(a)
+        vm.openNoteEditor(1)
+        assertEquals(1L, vm.uiState.value.editingNoteFor)
+
+        vm.toggleBookmark(a) // removes the bookmark whose note editor is open
+
+        assertEquals(null, vm.uiState.value.editingNoteFor)
+    }
+
     // --- Discover ---
 
     @Test

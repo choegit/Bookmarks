@@ -71,12 +71,22 @@ class BookmarksViewModel(
         val visibleIds = visible.map { it.id }.toSet()
         val prunedSelection = selectedIds.value.intersect(visibleIds)
         if (prunedSelection != selectedIds.value) selectedIds.value = prunedSelection
+
+        // An empty selection is never a valid selection-mode state, so leave the mode when the
+        // last item is deselected or pruned away (otherwise a zero-selection toolbar would show).
+        val inSelectionMode = selectionMode.value && prunedSelection.isNotEmpty()
+        if (inSelectionMode != selectionMode.value) selectionMode.value = inSelectionMode
+
+        // Don't keep the note editor open for a bookmark that has since been removed.
+        val editing = editingNoteFor.value?.takeIf { id -> bookmarks.value.any { it.id == id } }
+        if (editing != editingNoteFor.value) editingNoteFor.value = editing
+
         return BookmarksUiState(
             bookmarks = visible,
             archivedVisible = archivedVisible.value,
-            selectionMode = selectionMode.value,
+            selectionMode = inSelectionMode,
             selectedIds = prunedSelection,
-            editingNoteFor = editingNoteFor.value,
+            editingNoteFor = editing,
         )
     }
 
