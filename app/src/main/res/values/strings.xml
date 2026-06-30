@@ -33,6 +33,12 @@
     <string name="action_edit_note">Edit note</string>
     <string name="error_open_article">No app found to open this link</string>
 
+    <!-- Add bookmark dialog -->
+    <string name="add_dialog_title">Add bookmark</string>
+    <string name="add_dialog_url_label">URL</string>
+    <string name="add_dialog_title_label">Title</string>
+    <string name="add_dialog_save">Add</string>
+
     <!-- Note editor dialog -->
     <string name="note_dialog_title">Your note</string>
     <string name="note_dialog_field_label">Note</string>

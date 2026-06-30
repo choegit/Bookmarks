@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -27,6 +29,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -86,6 +90,9 @@ fun BookmarksScreen(
         onMarkUnread = { viewModel.markSelectedRead(false) },
         onSaveNote = viewModel::saveNote,
         onDismissNote = viewModel::dismissNoteEditor,
+        onOpenAddDialog = viewModel::openAddDialog,
+        onDismissAddDialog = viewModel::dismissAddDialog,
+        onAddBookmark = viewModel::addBookmark,
     )
 }
 
@@ -107,9 +114,19 @@ private fun BookmarksScreen(
     onMarkUnread: () -> Unit = {},
     onSaveNote: (Long, String) -> Unit = { _, _ -> },
     onDismissNote: () -> Unit = {},
+    onOpenAddDialog: () -> Unit = {},
+    onDismissAddDialog: () -> Unit = {},
+    onAddBookmark: (String, String) -> Unit = { _, _ -> },
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        floatingActionButton = {
+            if (!state.selectionMode) {
+                FloatingActionButton(onClick = onOpenAddDialog) {
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.action_add_bookmark))
+                }
+            }
+        },
         topBar = {
             if (state.selectionMode) {
                 SelectionTopBar(
@@ -164,6 +181,13 @@ private fun BookmarksScreen(
                 onDismiss = onDismissNote,
             )
         }
+    }
+
+    if (state.showAddDialog) {
+        AddBookmarkDialog(
+            onAdd = onAddBookmark,
+            onDismiss = onDismissAddDialog,
+        )
     }
 }
 
@@ -347,6 +371,49 @@ private fun NoteEditorDialog(
         confirmButton = {
             TextButton(onClick = { onSave(text) }) {
                 Text(stringResource(R.string.note_dialog_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.note_dialog_cancel))
+            }
+        },
+    )
+}
+
+@Composable
+private fun AddBookmarkDialog(
+    onAdd: (url: String, title: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var url by rememberSaveable { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf("") }
+    val canSave = url.isNotBlank() && title.isNotBlank()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.add_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it },
+                    label = { Text(stringResource(R.string.add_dialog_url_label)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text(stringResource(R.string.add_dialog_title_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onAdd(url, title) }, enabled = canSave) {
+                Text(stringResource(R.string.add_dialog_save))
             }
         },
         dismissButton = {

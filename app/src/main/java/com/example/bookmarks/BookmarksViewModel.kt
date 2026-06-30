@@ -22,6 +22,7 @@ data class BookmarksUiState(
     val selectionMode: Boolean = false,
     val selectedIds: Set<Long> = emptySet(),
     val editingNoteFor: Long? = null,
+    val showAddDialog: Boolean = false,
 ) {
     val selectedCount: Int get() = selectedIds.size
 
@@ -53,6 +54,15 @@ class BookmarksViewModel(
     private val selectionMode = MutableStateFlow(false)
     private val selectedIds = MutableStateFlow<Set<Long>>(emptySet())
     private val editingNoteFor = MutableStateFlow<Long?>(null)
+    private val showAddDialog = MutableStateFlow(false)
+
+    // Articles the user added by URL. Surfaced on Discover alongside the static [catalog], and kept
+    // even after un-bookmarking so they remain discoverable.
+    private val userArticles = MutableStateFlow<List<Article>>(emptyList())
+
+    // Ids for user-added bookmarks, kept above any catalog/initial id so they never collide.
+    private var nextBookmarkId: Long =
+        ((catalog.map { it.id } + initial.map { it.id }).maxOrNull() ?: 0L) + 1
 
     private val _uiState = MutableStateFlow(buildState())
     val uiState: StateFlow<BookmarksUiState> = _uiState.asStateFlow()
@@ -62,7 +72,9 @@ class BookmarksViewModel(
 
     private fun buildDiscover(): List<DiscoverItem> {
         val savedIds = bookmarks.value.map { it.id }.toSet()
-        return catalog.map { DiscoverItem(it, isSaved = it.id in savedIds) }
+        // User-added articles appear first (most recent), then the curated catalog. They persist
+        // here even when un-bookmarked, mirroring how catalog articles stay after un-saving.
+        return (userArticles.value + catalog).map { DiscoverItem(it, isSaved = it.id in savedIds) }
     }
 
     private fun buildState(): BookmarksUiState {
@@ -87,6 +99,7 @@ class BookmarksViewModel(
             selectionMode = inSelectionMode,
             selectedIds = prunedSelection,
             editingNoteFor = editing,
+            showAddDialog = showAddDialog.value,
         )
     }
 
@@ -105,6 +118,44 @@ class BookmarksViewModel(
         }
         refresh()
     }
+
+    // --- Add by URL ---
+
+    fun openAddDialog() {
+        showAddDialog.value = true
+        refresh()
+    }
+
+    fun dismissAddDialog() {
+        showAddDialog.value = false
+        refresh()
+    }
+
+    /**
+     * Creates a bookmark from a user-entered [url] and [title] and shows it at the top of the list.
+     * The URL is normalized (a missing scheme defaults to https) and the source is derived from it.
+     */
+    fun addBookmark(url: String, title: String) {
+        val normalizedUrl = normalizeUrl(url.trim())
+        val article = Article(
+            id = nextBookmarkId++,
+            title = title.trim(),
+            url = normalizedUrl,
+            source = hostOf(normalizedUrl),
+            summary = "",
+        )
+        // Register it as a discoverable article and as a saved bookmark.
+        userArticles.update { listOf(article) + it }
+        bookmarks.update { listOf(article.toBookmark()) + it }
+        showAddDialog.value = false
+        refresh()
+    }
+
+    private fun normalizeUrl(raw: String): String =
+        if (raw.contains("://")) raw else "https://$raw"
+
+    private fun hostOf(url: String): String =
+        url.substringAfter("://").substringBefore("/").removePrefix("www.")
 
     // --- Archived visibility ---
 

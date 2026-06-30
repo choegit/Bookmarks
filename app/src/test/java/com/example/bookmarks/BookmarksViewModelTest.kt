@@ -165,6 +165,70 @@ class BookmarksViewModelTest {
         assertTrue(vm.discoverState.value.none { it.isSaved })
     }
 
+    // --- Add by URL ---
+
+    @Test
+    fun addBookmark_prependsBookmark_withTrimmedFields() {
+        val vm = BookmarksViewModel(initial = emptyList(), catalog = emptyList())
+
+        vm.addBookmark(url = "  https://example.com/post  ", title = "  My post  ")
+
+        val first = vm.uiState.value.bookmarks.first()
+        assertEquals("My post", first.title)
+        assertEquals("https://example.com/post", first.url)
+        assertEquals("example.com", first.source)
+    }
+
+    @Test
+    fun addBookmark_defaultsMissingSchemeToHttps_andStripsWww() {
+        val vm = BookmarksViewModel(initial = emptyList(), catalog = emptyList())
+
+        vm.addBookmark(url = "www.example.com/x", title = "T")
+
+        val first = vm.uiState.value.bookmarks.first()
+        assertEquals("https://www.example.com/x", first.url)
+        assertEquals("example.com", first.source)
+    }
+
+    @Test
+    fun addBookmark_usesIdAboveCatalog_andClosesDialog() {
+        val vm = BookmarksViewModel(initial = emptyList(), catalog = listOf(article(5)))
+        vm.openAddDialog()
+        assertTrue(vm.uiState.value.showAddDialog)
+
+        vm.addBookmark(url = "example.com", title = "T")
+
+        assertEquals(6L, vm.uiState.value.bookmarks.first().id) // above catalog max id (5)
+        assertFalse(vm.uiState.value.showAddDialog)
+    }
+
+    @Test
+    fun addedArticle_appearsInDiscover_andSurvivesUnbookmarking() {
+        val vm = BookmarksViewModel(initial = emptyList(), catalog = emptyList())
+        vm.addBookmark(url = "https://example.com/post", title = "My post")
+
+        // Shows in Discover, marked saved.
+        val item = vm.discoverState.value.single { it.article.url == "https://example.com/post" }
+        assertTrue(item.isSaved)
+
+        // Un-bookmarking it keeps it in Discover, now unsaved.
+        vm.toggleBookmark(item.article)
+        val after = vm.discoverState.value.single { it.article.url == "https://example.com/post" }
+        assertFalse(after.isSaved)
+        assertTrue(vm.uiState.value.bookmarks.isEmpty())
+    }
+
+    @Test
+    fun dismissAddDialog_closesWithoutAdding() {
+        val vm = BookmarksViewModel(initial = emptyList(), catalog = emptyList())
+        vm.openAddDialog()
+
+        vm.dismissAddDialog()
+
+        assertFalse(vm.uiState.value.showAddDialog)
+        assertTrue(vm.uiState.value.bookmarks.isEmpty())
+    }
+
     @Test
     fun noteSurvives_onArticleSavedFromDiscover() {
         val a = article(1)
